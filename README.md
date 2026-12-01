@@ -4,6 +4,10 @@ SMTP Gateway 是一个轻量、自托管的 SMTP 聚合网关。应用只需连�
 
 第一版以 MySQL 为主数据库，通过 Docker Compose 部署。服务包含 SMTP 接入、管理 API 和 Vue 3 管理台，前端构建产物嵌入 Go 服务镜像。SQLite 暂未纳入第一版。
 
+## 管理后台预览
+
+![SMTP Gateway 管理台概览](docs/images/dashboard.jpg)
+
 ## 功能
 
 - 标准 SMTP 收件端，支持 AUTH PLAIN 和 LOGIN、STARTTLS 与隐式 TLS。
