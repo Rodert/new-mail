@@ -1,0 +1,9 @@
+.env
+data/
+*.log
+certs/*.pem
+certs/*.crt
+certs/*.key
+web/node_modules/
+web/dist/*
+!web/dist/index.html

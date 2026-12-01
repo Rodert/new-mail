@@ -1,0 +1,57 @@
+services:
+  smtp-gateway:
+    image: ${SMTP_GATEWAY_IMAGE:-ghcr.io/rodert/new-mail:latest}
+    restart: unless-stopped
+    environment:
+      HTTP_ADDR: ":8080"
+      DB_DSN: "${MYSQL_USER:-smtp_gateway}:${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}@tcp(mysql:3306)/${MYSQL_DATABASE:-smtp_gateway}?charset=utf8mb4&parseTime=True&loc=UTC"
+      APP_SECRET: "${APP_SECRET:?Set APP_SECRET in .env}"
+      APP_ENCRYPTION_KEY: "${APP_ENCRYPTION_KEY:?Set APP_ENCRYPTION_KEY in .env}"
+      SMTP_ADDR: ":2525"
+      SMTP_STARTTLS_ADDR: ":2587"
+      SMTP_TLS_ADDR: ":2465"
+      SMTP_DOMAIN: ${SMTP_DOMAIN:-localhost}
+      TLS_CERT_FILE: ${TLS_CERT_FILE:-}
+      TLS_KEY_FILE: ${TLS_KEY_FILE:-}
+      ALLOW_INSECURE_AUTH: ${ALLOW_INSECURE_AUTH:-false}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SMTP_MAX_MESSAGE_BYTES: ${SMTP_MAX_MESSAGE_BYTES:-26214400}
+      SMTP_MAX_RECIPIENTS: ${SMTP_MAX_RECIPIENTS:-100}
+      TZ: ${TZ:-Asia/Shanghai}
+    ports:
+      - "${HTTP_PORT:-8080}:8080"
+      - "${SMTP_PORT:-2525}:2525"
+      - "${SMTP_STARTTLS_PORT:-587}:2587"
+      - "${SMTP_TLS_PORT:-465}:2465"
+    volumes:
+      - ./certs:/certs:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-smtp_gateway}
+      MYSQL_USER: ${MYSQL_USER:-smtp_gateway}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      TZ: ${TZ:-Asia/Shanghai}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    volumes:
+      - ./data/mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
